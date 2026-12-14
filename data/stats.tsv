@@ -1,0 +1,72 @@
+# to Dexterity	_dex	1	0	explicit.stat_3261801346	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+민첩 #	+# to Dexterity
+# to Intelligence	_int	1	0	explicit.stat_328541901	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+지능 #	+# to Intelligence
+# to Level of all Melee Skills	lvm	1	0	explicit.stat_9187492	desecrated,enchant,explicit,fractured	+모든 근접 스킬 레벨 #	+# to Level of all Melee Skills
+# to Level of all Projectile Skills	lvp	1	0	explicit.stat_1202301673	desecrated,explicit,fractured	+모든 투사체 스킬 레벨 #	+# to Level of all Projectile Skills
+# to Maximum Darkness	dark	1	0	explicit.stat_1953405407	desecrated,explicit,fractured,implicit	+어둠 최대치 #	+# to Maximum Darkness
+# to Shade Limit	shade	1	0	explicit.stat_4085211790	desecrated,explicit,fractured	+음영 제한 #	+# to Shade Limit
+# to Strength	_str	1	0	explicit.stat_4080418644	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+힘 #	+# to Strength
+# to maximum Life	life	1	0	explicit.stat_3299347043	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+생명력 최대치 #	+# to maximum Life
+# to maximum Mana	_mana	1	0	explicit.stat_1050105434	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+마나 최대치 #	+# to maximum Mana
+#% increased Attack Damage	inc	1	0	explicit.stat_2843214518	crafted,desecrated,explicit,fractured	+공격 피해 #% 증가;;-공격 피해 #% 감소	+#% increased Attack Damage;;-#% reduced Attack Damage
+#% increased Cold Damage	incel	0.33	0	explicit.stat_3291658075	crafted,desecrated,explicit,fractured	+냉기 피해 #% 증가;;-냉기 피해 #% 감소	+#% increased Cold Damage;;-#% reduced Cold Damage
+#% increased Critical Damage Bonus	cb	1	0	explicit.stat_3556824919	crafted,desecrated,enchant,explicit,fractured	+치명타 피해 보너스 #% 증가;;-치명타 피해 보너스 #% 감소	+#% increased Critical Damage Bonus;;-#% reduced Critical Damage Bonus
+#% increased Critical Damage Bonus for Attack Damage	cb	1	0	explicit.stat_3714003708	crafted,desecrated,explicit,fractured	+공격 피해의 치명타 피해 보너스 #% 증가	+#% increased Critical Damage Bonus for Attack Damage
+#% increased Critical Hit Chance for Attacks	cc	1	0	explicit.stat_2194114101	crafted,desecrated,explicit,fractured,implicit	+공격 치명타 명중 확률 #% 증가;;-공격 치명타 명중 확률 #% 감소	+#% increased Critical Hit Chance for Attacks;;-#% reduced Critical Hit Chance for Attacks
+#% increased Damage	inc	1	0	explicit.stat_2154246560	enchant,explicit	+피해 #% 증가;;-피해 #% 감소	+#% increased Damage;;-#% reduced Damage
+#% increased Damage with Ambushing Skills	inca	1	0	explicit.stat_4245807640	desecrated,explicit	+매복 스킬의 피해 #% 증가;;-매복 스킬의 피해 #% 감소	+#% increased Damage with Ambushing Skills;;-#% reduced Damage with Ambushing Skills
+#% increased Elemental Damage	incel	1	0	explicit.stat_3141070085	crafted,desecrated,explicit,fractured	+원소 피해 #% 증가;;-원소 피해 #% 감소	+#% increased Elemental Damage;;-#% reduced Elemental Damage
+#% increased Elemental Damage with Attacks	incel	1	0	explicit.stat_387439868	desecrated,enchant,explicit,fractured,rune	+공격 스킬의 원소 피해 #% 증가;;-공격 스킬의 원소 피해 #% 감소	+#% increased Elemental Damage with Attacks;;-#% reduced Elemental Damage with Attacks
+#% increased Fire Damage	incel	0.33	0	explicit.stat_3962278098	crafted,desecrated,explicit,fractured,rune	+화염 피해 #% 증가;;-화염 피해 #% 감소	+#% increased Fire Damage;;-#% reduced Fire Damage
+#% increased Global Physical Damage	incph	1	0	explicit.stat_1310194496	crafted,desecrated,explicit,fractured	+일반 물리 피해 #% 증가;;-일반 물리 피해 #% 감소	+#% increased Global Physical Damage;;-#% reduced Global Physical Damage
+#% increased Glory generation	glory	1	0	explicit.stat_3143918757	desecrated,explicit,fractured,rune	+영광 재생 #% 증가;;-영광 재생 #% 감소	+#% increased Glory generation;;-#% reduced Glory generation
+#% increased Lightning Damage	incel	0.33	0	explicit.stat_2231156303	crafted,desecrated,explicit,fractured,implicit	+번개 피해 #% 증가;;-번개 피해 #% 감소	+#% increased Lightning Damage;;-#% reduced Lightning Damage
+#% increased Melee Damage	incme	1	0	explicit.stat_1002362373	desecrated,explicit,fractured	+근접 피해 #% 증가;;-근접 피해 #% 감소	+#% increased Melee Damage;;-#% reduced Melee Damage
+#% increased Physical Damage	_local	1	1	explicit.stat_1509134228	crafted,desecrated,enchant,explicit,fractured,rune	+물리 피해 #% 증가;;-물리 피해 #% 감소	+#% increased Physical Damage;;-#% reduced Physical Damage
+#% increased Projectile Damage	incp	1	0	explicit.stat_1839076647	desecrated,explicit,fractured	+투사체 피해 #% 증가;;-투사체 피해 #% 감소	+#% increased Projectile Damage;;-#% reduced Projectile Damage
+#% increased Skill Speed	spd	1	0	explicit.stat_970213192	desecrated,enchant,explicit,rune	+스킬 속도 #% 증가;;-스킬 속도 #% 감소	+#% increased Skill Speed;;-#% reduced Skill Speed
+#% increased damage with Shades	incs	1	0	explicit.stat_218095694	desecrated,explicit	+음영 사용 시 피해 #% 증가;;-음영 사용 시 피해 #% 감소	+#% increased damage with Shades;;-#% reduced damage with Shades
+#% to Chaos Resistance	_chaos	1	0	explicit.stat_2923486259	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+카오스 저항 #%	+#% to Chaos Resistance
+#% to Cold Resistance	res	1	0	explicit.stat_4220027924	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+냉기 저항 #%	+#% to Cold Resistance
+#% to Cold and Chaos Resistances	res	1	0	explicit.stat_3393628375	desecrated,explicit,fractured	+냉기 및 카오스 저항 #%	+#% to Cold and Chaos Resistances
+#% to Cold and Lightning Resistances	res	2	0	explicit.stat_4277795662	explicit,implicit	+냉기 및 번개 저항 #%	+#% to Cold and Lightning Resistances
+#% to Critical Damage Bonus	wcb	1	1	explicit.stat_2694482655	desecrated,enchant,explicit,fractured,implicit,rune	+치명타 피해 보너스 #%	+#% to Critical Damage Bonus
+#% to Critical Hit Chance	_local	1	1	explicit.stat_518292764	crafted,desecrated,explicit,fractured,rune	+치명타 확률 #%	+#% to Critical Hit Chance
+#% to Fire Resistance	res	1	0	explicit.stat_3372524247	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+화염 저항 #%	+#% to Fire Resistance
+#% to Fire and Chaos Resistances	res	1	0	explicit.stat_378817135	desecrated,explicit,fractured	+화염 및 카오스 저항 #%	+#% to Fire and Chaos Resistances
+#% to Fire and Cold Resistances	res	2	0	explicit.stat_2915988346	explicit,implicit	+화염 및 냉기 저항 #%	+#% to Fire and Cold Resistances
+#% to Fire and Lightning Resistances	res	2	0	explicit.stat_3441501978	explicit,implicit	+화염 및 번개 저항 #%	+#% to Fire and Lightning Resistances
+#% to Lightning Resistance	res	1	0	explicit.stat_1671376347	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+번개 저항 #%	+#% to Lightning Resistance
+#% to Lightning and Chaos Resistances	res	1	0	explicit.stat_3465022881	desecrated,explicit,fractured	+번개 및 카오스 저항 #%	+#% to Lightning and Chaos Resistances
+#% to all Elemental Resistances	res	3	0	explicit.stat_2901986750	desecrated,enchant,explicit,fractured,implicit,rune	+모든 원소 저항 #%	+#% to all Elemental Resistances
+Adds # to # Cold Damage	_local	1	1	explicit.stat_1037193709	crafted,desecrated,enchant,explicit,fractured,rune	+냉기 피해 #~# 추가	+Adds # to # Cold Damage
+Adds # to # Cold damage to Attacks	ae	1	0	explicit.stat_4067062424	desecrated,explicit,fractured	+공격 시 냉기 피해 #~# 추가	+Adds # to # Cold damage to Attacks
+Adds # to # Fire Damage	_local	1	1	explicit.stat_709508406	crafted,desecrated,enchant,explicit,fractured,rune	+화염 피해 #~# 추가	+Adds # to # Fire Damage
+Adds # to # Fire damage to Attacks	ae	1	0	explicit.stat_1573130764	desecrated,explicit,fractured,implicit,rune	+공격 시 화염 피해 #~# 추가	+Adds # to # Fire damage to Attacks
+Adds # to # Lightning Damage	_local	1	1	explicit.stat_3336890334	crafted,desecrated,enchant,explicit,fractured,rune	+번개 피해 #~# 추가	+Adds # to # Lightning Damage
+Adds # to # Lightning damage to Attacks	ae	1	0	explicit.stat_1754445556	desecrated,explicit,fractured,implicit	+공격 시 번개 피해 #~# 추가	+Adds # to # Lightning damage to Attacks
+Adds # to # Physical Damage	_local	1	1	explicit.stat_1940865751	crafted,desecrated,explicit,fractured,rune	+물리 피해 #~# 추가	+Adds # to # Physical Damage
+Adds # to # Physical Damage to Attacks	ap	1	0	explicit.stat_3032590688	desecrated,explicit,fractured,implicit,rune	+공격 시 물리 피해 #~# 추가	+Adds # to # Physical Damage to Attacks
+Attacks Gain #% of Damage as Extra Cold Damage	ex	0.01	0	explicit.stat_1484500028	explicit	+공격이 피해의 #%를 추가 냉기 피해로 획득	+Attacks Gain #% of Damage as Extra Cold Damage
+Attacks Gain #% of Damage as Extra Fire Damage	ex	0.01	0	explicit.stat_1049080093	explicit	+공격이 피해의 #%를 추가 화염 피해로 획득	+Attacks Gain #% of Damage as Extra Fire Damage
+Damage Penetrates #% Cold Resistance	pen	0.33	0	explicit.stat_3417711605	desecrated,enchant,explicit,fractured	+피해가 냉기 저항 #% 관통;;-플레이어가 명중 시 냉기 저항을 실제 값보다 #% 높게 취급	+Damage Penetrates #% Cold Resistance;;-Your Hits treat Cold Resistance as #% higher than actual value
+Damage Penetrates #% Elemental Resistances	pen	1	0	explicit.stat_2101383955	crafted,explicit,fractured	+피해가 #%의 원소 저항 관통	+Damage Penetrates #% Elemental Resistances
+Damage Penetrates #% Fire Resistance	pen	0.33	0	explicit.stat_2653955271	desecrated,enchant,explicit,fractured	+피해가 화염 저항 #% 관통;;-플레이어가 명중 시 화염 저항을 실제 값보다 #% 높게 취급	+Damage Penetrates #% Fire Resistance;;-Your Hits treat Fire Resistance as #% higher than actual value
+Damage Penetrates #% Lightning Resistance	pen	0.33	0	explicit.stat_818778753	desecrated,enchant,explicit,fractured	+피해가 번개 저항 #% 관통;;-플레이어가 명중 시 번개 저항을 실제 값보다 #% 높게 취급	+Damage Penetrates #% Lightning Resistance;;-Your Hits treat Lightning Resistance as #% higher than actual value
+Gain #% of Damage as Extra Chaos Damage	exch	0.01	0	explicit.stat_3398787959	crafted,desecrated,enchant,explicit,fractured,rune	+피해의 #%를 추가 카오스 피해로 획득	+Gain #% of Damage as Extra Chaos Damage
+Gain #% of Damage as Extra Cold Damage	ex	0.01	0	explicit.stat_2505884597	crafted,desecrated,explicit,fractured,rune	+피해의 #%를 추가 냉기 피해로 획득	+Gain #% of Damage as Extra Cold Damage
+Gain #% of Damage as Extra Fire Damage	ex	0.01	0	explicit.stat_3015669065	crafted,desecrated,explicit,fractured,rune	+피해의 #%를 추가 화염 피해로 획득	+Gain #% of Damage as Extra Fire Damage
+Gain #% of Damage as Extra Lightning Damage	ex	0.01	0	explicit.stat_3278136794	crafted,desecrated,explicit,fractured,rune	+피해의 #%를 추가 번개 피해로 획득	+Gain #% of Damage as Extra Lightning Damage
+Gain #% of Damage as Extra Physical Damage	exph	0.01	0	explicit.stat_4019237939	crafted,desecrated,explicit,fractured	+피해의 #%를 추가 물리 피해로 획득	+Gain #% of Damage as Extra Physical Damage
+# to Spirit	_spirit	1	0	explicit.stat_2704225257	desecrated,explicit,fractured,rune	+정신력 #	+# to Spirit
+# to Spirit	_spirit	1	0	explicit.stat_3981240776	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+정신력 #	+# to Spirit
+#% increased Rarity of Items found	_rarity	1	0	explicit.stat_3917489142	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+발견하는 아이템 희귀도 #% 증가;;-발견하는 아이템 희귀도 #% 감소	+#% increased Rarity of Items found;;-#% reduced Rarity of Items found
+# to Accuracy Rating	_acc	1	1	explicit.stat_691932474	crafted,desecrated,explicit,fractured,rune	+정확도 #	+# to Accuracy Rating
+# to Accuracy Rating	_acc	1	0	explicit.stat_803737631	crafted,desecrated,enchant,explicit,fractured,implicit,rune	+정확도 #	+# to Accuracy Rating
+# to all Attributes	_attr	1	0	explicit.stat_2897413282	crafted,explicit,fractured,rune	+모든 능력치 #	+# to all Attributes
+# to all Attributes	_attr	1	0	explicit.stat_1379411836	desecrated,explicit,fractured,implicit,rune	+모든 능력치 #	+# to all Attributes
+#% increased Attack Speed	spd	1	1	explicit.stat_210067635	crafted,desecrated,enchant,explicit,fractured,rune	+공격 속도 #% 증가;;-공격 속도 #% 감소	+#% increased Attack Speed;;-#% reduced Attack Speed
+#% increased Attack Speed	spd	1	0	explicit.stat_681332047	crafted,desecrated,explicit,fractured,implicit,rune	+공격 속도 #% 증가;;-공격 속도 #% 감소	+#% increased Attack Speed;;-#% reduced Attack Speed
+#% increased Critical Hit Chance	cc	1	0	explicit.stat_587431675	desecrated,explicit,fractured,rune	+치명타 확률 #% 증가;;-치명타 확률 #% 감소	+#% increased Critical Hit Chance;;-#% reduced Critical Hit Chance
+#% increased Critical Hit Chance	cc	1	1	explicit.stat_2375316951	crafted,desecrated,explicit,fractured	+치명타 확률 #% 증가;;-치명타 확률 #% 감소	+#% increased Critical Hit Chance;;-#% reduced Critical Hit Chance
+#% increased Movement Speed	_ms	1	0	explicit.stat_2250533757	crafted,desecrated,enchant,explicit,fractured,implicit,pseudo,rune	+이동 속도 #% 증가;;-이동 속도 #% 감소	+#% increased Movement Speed;;-#% reduced Movement Speed
+#% increased Movement Speed	_ms	1	0		sanctum	+플레이어의 이동 속도 #% 증가;;-플레이어의 이동 속도 #% 감소	+Players have #% increased Movement Speed;;-Players have #% reduced Movement Speed
