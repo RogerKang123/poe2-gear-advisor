@@ -11,7 +11,7 @@ namespace GearAdvisor
 {
     static class Program
     {
-        public const string Version = "1.0.2";
+        public const string Version = "1.1.0";
         public const string AppName = "PoE2 장비 도우미";
 
         [STAThread]
@@ -20,9 +20,40 @@ namespace GearAdvisor
             if (args.Length > 0 && args[0] == "--selftest") return SelfTest(args);
             if (args.Length > 0 && args[0] == "--eval") return EvalCli(args);
             if (args.Length > 1 && args[0] == "--analyze") return AnalyzeCli(args);
+            if (args.Length > 1 && args[0] == "--budget") return BudgetCli(args);
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm(args));
+            return 0;
+        }
+
+        // 예산 탐색 점검: --budget <PoB xml> q  → 부위별 검색 조건 출력 / --budget <PoB xml> test <엑잘> → 목표 구성 조각을 가짜 매물로 넣어 배분 확인
+        static int BudgetCli(string[] args)
+        {
+            Db.Load(); Profile prof = Profile.Load(Db.Resource("assassin.json")); Advisor adv = new Advisor(prof);
+            Character c = Character.Read(args[1]);
+            foreach (KeyValuePair<string, Item> kv in c.Items) { kv.Value.Finish(prof); adv.Gear[kv.Key] = Piece.Of(kv.Value); }
+            SurvCtx sc = SurvCtx.From(c, adv.Current(), prof.Tiers[0]);
+            Console.WriteLine("pool " + sc.Pool + " resSum " + sc.ResSum + " needRes " + sc.NeedRes + " needLife " + sc.NeedLife);
+            if (args.Length > 2 && args[2] == "q")
+            {
+                foreach (string[] g in Budget.Groups()) { string sum; Console.WriteLine(g[0] + "\t" + Budget.Query(adv, g[0], 10, "exalted", sc, out sum)); Console.WriteLine("  " + sum); }
+                return 0;
+            }
+            double ex = args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 20;
+            List<Cand> cands = new List<Cand>(); double[] price = { 2, 8, 30 };
+            for (int t = 0; t < prof.Tiers.Count; t++)
+                foreach (string[] g in Budget.Groups())
+                {
+                    Piece pc; if (!prof.Tiers[t].Slots.TryGetValue(g[0], out pc)) continue;
+                    Cand k = new Cand(); k.L = new Listing(); k.L.It = new Item(); k.L.It.Name = prof.Tiers[t].Name + " " + g[0]; k.L.Price = price[t] + " ex"; k.P = pc; k.Amount = price[t]; k.Currency = "exalted";
+                    k.Cat = Profile.TradeCategory(g[0], prof.WeaponCat); cands.Add(k);
+                    if (g.Length > 1) { Cand k2 = new Cand(); k2.L = k.L; k2.P = pc; k2.Amount = price[t]; k2.Currency = "exalted"; k2.Cat = k.Cat; cands.Add(k2); }
+                }
+            Dictionary<string, double> wallet = new Dictionary<string, double>(); wallet["exalted"] = ex;
+            Budget.Score(adv, cands, sc);
+            foreach (Cand k in cands) Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0,-22} {1,-8} U {2:0.000} map {3:+0.0;-0.0}% boss {4:+0.0;-0.0}% life {5:+0;-0} res {6:+0;-0} ehp {7:+0.0;-0.0}%", k.L.It.Name, k.BestSlot, k.U, k.Adv.GainMap * 100, k.Adv.GainBoss * 100, k.Adv.DLife, k.Adv.DRes, k.EhpGain * 100));
+            Console.WriteLine(Budget.Describe(Budget.Plan(adv, cands, wallet, sc), wallet, sc, cands.Count));
             return 0;
         }
 

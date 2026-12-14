@@ -69,6 +69,7 @@ namespace GearAdvisor
         Label lblSummary, lblDef, lblStatus;
         ListView lvSlots, lvList; TabControl tabs; TabPage tSlot, tClip, tAna; RichTextBox rtSlot, rtClip, rtHelp, rtAna; TextBox tbListing;
         Character chr; List<Finding> findings = new List<Finding>();
+        NumericUpDown nuEx, nuChaos, nuDiv; Button btnBud, btnBudOpen; Label lblBud; ListView lvBud; TextBox tbBud; TabPage tBud; bool[] budCancel; bool budRunning;
         FlowLayoutPanel pnClipBtns; Button btnOpen, btnOpenW, btnFetch, btnMore, btnClear, btnRestart;
         StatusStrip status; ToolStripStatusLabel stUpdate, stVer;
         System.Windows.Forms.Timer timer;
@@ -187,7 +188,20 @@ namespace GearAdvisor
             abar.Controls.Add(Btn("PoB 파일 다시 읽고 분석", delegate { ImportPob(null, true); tabs.SelectedTab = tAna; }));
             abar.Controls.Add(Btn("분석 내보내기 (복사 + 파일 저장)", delegate { ExportAnalysis(); }));
             t4.Controls.Add(rtAna); t4.Controls.Add(abar);
-            tabs.TabPages.Add(t1); tabs.TabPages.Add(t4); tabs.TabPages.Add(t2); tabs.TabPages.Add(t3);
+            // 예산 탐색
+            tBud = new TabPage("예산 탐색");
+            FlowLayoutPanel bb = new FlowLayoutPanel(); bb.Dock = DockStyle.Top; bb.Height = 112; bb.WrapContents = true;
+            nuEx = Num(cfg.BudEx); nuChaos = Num(cfg.BudChaos); nuDiv = Num(cfg.BudDiv);
+            bb.Controls.Add(Lbl("가진 화폐:  엑잘티드")); bb.Controls.Add(nuEx); bb.Controls.Add(Lbl("카오스")); bb.Controls.Add(nuChaos); bb.Controls.Add(Lbl("디바인")); bb.Controls.Add(nuDiv);
+            btnBud = Btn("이 예산으로 최고 매물 찾기", delegate { RunBudget(); }); bb.Controls.Add(btnBud);
+            btnBudOpen = Btn("이 매물의 검색 열기", delegate { if (lvBud.SelectedItems.Count > 0) { Cand c = lvBud.SelectedItems[0].Tag as Cand; if (c != null && c.Url.Length > 0) try { Process.Start(c.Url); } catch { } } }); bb.Controls.Add(btnBudOpen);
+            lblBud = Lbl("화폐를 넣고 버튼을 누르면 부위 8종을 차례로 조회합니다. 화폐 한 종류당 약 2분이 걸립니다(거래 사이트 요청 제한을 지키느라 12초 간격)."); bb.SetFlowBreak(btnBudOpen, true); lblBud.MaximumSize = new Size(690, 0); bb.Controls.Add(lblBud);
+            lvBud = new ListView(); lvBud.Dock = DockStyle.Fill; lvBud.View = View.Details; lvBud.FullRowSelect = true; lvBud.HideSelection = false; lvBud.MultiSelect = false; lvBud.GridLines = true;
+            lvBud.Columns.Add("추천", 44); lvBud.Columns.Add("부위", 62); lvBud.Columns.Add("가격", 92); lvBud.Columns.Add("맵", 58); lvBud.Columns.Add("보스", 58); lvBud.Columns.Add("생명력", 54); lvBud.Columns.Add("저항", 48); lvBud.Columns.Add("버티는 양", 70); lvBud.Columns.Add("아이템", 200); lvBud.Columns.Add("판매자", 100);
+            lvBud.SelectedIndexChanged += delegate { ShowBudItem(); };
+            tbBud = new TextBox(); tbBud.Dock = DockStyle.Bottom; tbBud.Multiline = true; tbBud.ReadOnly = true; tbBud.Height = 190; tbBud.ScrollBars = ScrollBars.Vertical; tbBud.BackColor = SystemColors.Window;
+            tBud.Controls.Add(lvBud); tBud.Controls.Add(tbBud); tBud.Controls.Add(bb);
+            tabs.TabPages.Add(t1); tabs.TabPages.Add(tBud); tabs.TabPages.Add(t4); tabs.TabPages.Add(t2); tabs.TabPages.Add(t3);
             split.Panel2.Controls.Add(tabs);
 
             status = new StatusStrip();
@@ -202,6 +216,7 @@ namespace GearAdvisor
         Label Lbl(string t) { Label l = new Label(); l.Text = t; l.AutoSize = true; l.Margin = new Padding(6, 8, 0, 0); return l; }
         ComboBox Combo(int w) { ComboBox c = new ComboBox(); c.DropDownStyle = ComboBoxStyle.DropDownList; c.Width = w; c.Margin = new Padding(3, 4, 3, 3); return c; }
         Button Btn(string t, EventHandler h) { Button b = new Button(); b.Text = t; b.AutoSize = true; b.AutoSizeMode = AutoSizeMode.GrowAndShrink; b.Padding = new Padding(4, 1, 4, 1); b.Margin = new Padding(3, 3, 3, 3); b.Click += h; return b; }
+        NumericUpDown Num(double v) { NumericUpDown n = new NumericUpDown(); n.Minimum = 0; n.Maximum = 100000; n.DecimalPlaces = 0; n.Width = 70; n.Value = (decimal)Math.Max(0, Math.Min(100000, v)); n.Margin = new Padding(3, 5, 8, 3); return n; }
         RichTextBox Rich() { RichTextBox r = new RichTextBox(); r.ReadOnly = true; r.BorderStyle = BorderStyle.None; r.BackColor = SystemColors.Window; r.DetectUrls = false; return r; }
 
         static string Pct(double v) { return (v >= 0 ? "+" : "") + (v * 100).ToString("0.0", CultureInfo.InvariantCulture) + "%"; }
@@ -505,6 +520,74 @@ namespace GearAdvisor
             });
         }
 
+        // ---------- 예산 탐색
+        string budPlanText = "";
+        void RunBudget()
+        {
+            if (budRunning) { if (budCancel != null) budCancel[0] = true; btnBud.Enabled = false; return; }
+            Dictionary<string, double> wallet = new Dictionary<string, double>();
+            wallet["exalted"] = (double)nuEx.Value; wallet["chaos"] = (double)nuChaos.Value; wallet["divine"] = (double)nuDiv.Value;
+            if (wallet["exalted"] + wallet["chaos"] + wallet["divine"] <= 0) { lblBud.Text = "가진 화폐를 하나 이상 넣어 주세요."; return; }
+            if (adv.Gear.Count == 0) { lblBud.Text = "먼저 지금 장비를 넣어 주세요 (PoB에서 불러오기 또는 게임에서 Ctrl+C)."; return; }
+            cfg.BudEx = wallet["exalted"]; cfg.BudChaos = wallet["chaos"]; cfg.BudDiv = wallet["divine"]; cfg.Save();
+            SurvCtx sc = SurvCtx.From(chr, adv.Current(), CurTier);
+            budRunning = true; budCancel = new bool[1]; bool[] cancel = budCancel; btnBud.Text = "중지"; lvBud.Items.Clear(); tbBud.Text = "";
+            ThreadPool.QueueUserWorkItem(delegate
+            {
+                List<string> errs = new List<string>(); List<Cand> cands = new List<Cand>(); BudgetPlan plan = null; string fatal = null;
+                try
+                {
+                    cands = Budget.Run(adv, prof, trade, wallet, sc, 3, delegate(string m) { try { BeginInvoke((MethodInvoker)delegate { lblBud.Text = m; }); } catch { } }, cancel, errs);
+                    Budget.Score(adv, cands, sc);
+                    plan = Budget.Plan(adv, cands, wallet, sc);
+                }
+                catch (Exception ex) { fatal = ex.Message; }
+                try
+                {
+                    BeginInvoke((MethodInvoker)delegate
+                    {
+                        budRunning = false; btnBud.Text = "이 예산으로 최고 매물 찾기"; btnBud.Enabled = true;
+                        if (cfg.League != trade.League && trade.League.Length > 0) { cfg.League = trade.League; cfg.Save(); }
+                        if (fatal != null) { lblBud.Text = "실패: " + fatal; return; }
+                        ShowBudget(cands, plan, wallet, sc, errs, cancel[0]);
+                    });
+                }
+                catch { }
+            });
+        }
+        void ShowBudget(List<Cand> cands, BudgetPlan plan, Dictionary<string, double> wallet, SurvCtx sc, List<string> errs, bool cancelled)
+        {
+            HashSet<Cand> picked = new HashSet<Cand>(); Dictionary<Cand, string> pickSlot = new Dictionary<Cand, string>();
+            foreach (Pick k in plan.Picks) { picked.Add(k.C); pickSlot[k.C] = k.Slot; }
+            lvBud.BeginUpdate(); lvBud.Items.Clear();
+            List<Cand> order = new List<Cand>(); foreach (Pick k in plan.Picks) order.Add(k.C);
+            foreach (Cand c in cands) if (!picked.Contains(c) && c.U > 0.005) order.Add(c);
+            foreach (Cand c in order)
+            {
+                if (c.Adv == null) continue;
+                bool pk = picked.Contains(c);
+                ListViewItem li = new ListViewItem(new string[] { pk ? "★" : "", Profile.SlotName(pk ? pickSlot[c] : c.BestSlot), c.L.Price, Pct(c.Adv.GainMap), Pct(c.Adv.GainBoss), Sg(c.Adv.DLife), Sg(c.Adv.DRes), Pct(c.EhpGain), c.L.It.Title, c.L.Seller });
+                li.Tag = c; if (pk) { li.ForeColor = Color.DarkGreen; li.Font = fBold; }
+                lvBud.Items.Add(li);
+                if (lvBud.Items.Count >= 150) break;
+            }
+            lvBud.EndUpdate();
+            StringBuilder sb = new StringBuilder(Budget.Describe(plan, wallet, sc, cands.Count));
+            if (errs.Count > 0) { sb.Append("조회하지 못한 부위: " + string.Join(" / ", errs.ToArray()) + "\r\n"); if (cands.Count == 0) sb.Append("프로그램의 접속이 막히면 '부위 상세와 거래' 탭의 '거래소 검색 열기'로 브라우저에서 보세요.\r\n"); }
+            budPlanText = sb.ToString(); tbBud.Text = budPlanText;
+            lblBud.Text = (cancelled ? "중지했습니다. " : "끝났습니다. ") + "★ 가 예산을 나눠 산 추천 조합이고, 나머지는 부위별로 지금 장비보다 나은 매물입니다(위가 종합 향상이 큰 것). 각 줄의 수치는 그 매물 하나만 바꿨을 때입니다.";
+        }
+        void ShowBudItem()
+        {
+            if (lvBud.SelectedItems.Count == 0) return;
+            Cand c = lvBud.SelectedItems[0].Tag as Cand; if (c == null) return; StringBuilder sb = new StringBuilder();
+            sb.Append(c.L.It.Title + "   " + c.L.Price + "   판매자 " + c.L.Seller + "\r\n");
+            if (c.L.It.W != null) sb.Append(string.Format(CultureInfo.InvariantCulture, "물리 DPS {0:0}, 원소 DPS {1:0}, 초당 공격 {2:0.##}, 치명타 {3:0.##}%\r\n", c.L.It.W.PDps, c.L.It.W.EDps, c.L.It.W.Aps, c.L.It.W.Crit));
+            foreach (ModLine m in c.L.It.Lines) sb.Append((m.Counted ? "● " : m.E == null ? "? " : "○ ") + m.Text + "\r\n");
+            sb.Append("\r\n" + budPlanText);
+            tbBud.Text = sb.ToString();
+        }
+
         // ---------- 업데이트
         void CheckUpdate()
         {
@@ -550,6 +633,7 @@ namespace GearAdvisor
         string HelpText()
         {
             StringBuilder sb = new StringBuilder();
+            sb.Append("■ 예산 탐색\n가진 화폐(엑잘티드·카오스·디바인)를 넣으면 부위 8종을 그 화폐로 살 수 있는 매물만 조회해 모델로 다시 계산하고, 예산을 여러 부위에 나눠 화력·생명력·원소 저항을 합친 종합 향상이 가장 큰 조합(★)을 고릅니다. 원소 저항이 75%에 못 미치거나 생명력이 낮으면 그쪽 매물을 먼저 찾습니다. 화폐끼리 환산하지 않고, 각 화폐로 값이 매겨진 매물만 봅니다. 부위마다 30개 안팎만 평가하므로 시장 전체의 최적은 아닙니다. 저항은 속성별이 아니라 합계로 계산합니다.\n\n");
             sb.Append("■ 장비 읽기\n");
             sb.Append("1) 게임에서 아이템에 마우스를 올리고 Ctrl+C. 비어 있는 부위면 지금 장비로 저장하고, 이미 장비가 있으면 비교해서 보여 줍니다. 한글·영문 클라이언트 모두 됩니다.\n");
             sb.Append("2) Path of Building (PoE2)에서 Import/Export Build → 캐릭터 가져오기 → 저장(Ctrl+S). 'PoB 저장 시 자동 반영'이 켜져 있으면 저장할 때마다 장비 10개가 한 번에 갱신됩니다.\n");

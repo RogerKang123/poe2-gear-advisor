@@ -13,6 +13,7 @@ namespace GearAdvisor
     class Listing
     {
         public Item It; public string Price = ""; public string Seller = ""; public SlotAdvice Adv;
+        public double Amount; public string Currency = "";
     }
     class SearchResult { public string Id = ""; public int Total; public List<string> Ids = new List<string>(); public string Query; }
 
@@ -29,7 +30,7 @@ namespace GearAdvisor
             ServicePointManager.SecurityProtocol = (SecurityProtocolType)3072; // TLS 1.2
             HttpWebRequest rq = (HttpWebRequest)WebRequest.Create(url);
             rq.Method = method; rq.Timeout = 15000;
-            rq.UserAgent = "Poe2GearAdvisor/" + Program.Version + " (personal gear helper; manual searches only)";
+            rq.UserAgent = "Poe2GearAdvisor/" + Program.Version + " (personal gear helper; user-initiated searches only)";
             rq.Accept = accept ?? "application/json";
             if (body != null)
             {
@@ -107,6 +108,7 @@ namespace GearAdvisor
                 if (listing != null)
                 {
                     Dictionary<string, object> price = listing.ContainsKey("price") ? listing["price"] as Dictionary<string, object> : null;
+                    if (price != null) { x.Amount = Convert.ToDouble(price["amount"]); x.Currency = (string)price["currency"]; }
                     if (price != null) x.Price = Convert.ToDouble(price["amount"]).ToString("0.##", CultureInfo.InvariantCulture) + " " + Cur((string)price["currency"]);
                     Dictionary<string, object> acc = listing.ContainsKey("account") ? listing["account"] as Dictionary<string, object> : null;
                     if (acc != null && acc.ContainsKey("lastCharacterName")) x.Seller = acc["lastCharacterName"] as string ?? "";
