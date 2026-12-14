@@ -11,7 +11,7 @@ namespace GearAdvisor
 {
     static class Program
     {
-        public const string Version = "1.1.0";
+        public const string Version = "1.2.0";
         public const string AppName = "PoE2 장비 도우미";
 
         [STAThread]
@@ -37,7 +37,7 @@ namespace GearAdvisor
             Console.WriteLine("pool " + sc.Pool + " resSum " + sc.ResSum + " needRes " + sc.NeedRes + " needLife " + sc.NeedLife);
             if (args.Length > 2 && args[2] == "q")
             {
-                foreach (string[] g in Budget.Groups()) { string sum; Console.WriteLine(g[0] + "\t" + Budget.Query(adv, g[0], 10, "exalted", sc, out sum)); Console.WriteLine("  " + sum); }
+                foreach (string[] g in Budget.Groups()) { string sum; Console.WriteLine(g[0] + "\t" + Budget.Query(adv, g[0], 10, "exalted", sc, c.Level, out sum)); Console.WriteLine("  " + sum); }
                 return 0;
             }
             double ex = args.Length > 3 ? double.Parse(args[3], CultureInfo.InvariantCulture) : 20;
@@ -53,7 +53,13 @@ namespace GearAdvisor
             Dictionary<string, double> wallet = new Dictionary<string, double>(); wallet["exalted"] = ex;
             Budget.Score(adv, cands, sc);
             foreach (Cand k in cands) Console.WriteLine(string.Format(CultureInfo.InvariantCulture, "{0,-22} {1,-8} U {2:0.000} map {3:+0.0;-0.0}% boss {4:+0.0;-0.0}% life {5:+0;-0} res {6:+0;-0} ehp {7:+0.0;-0.0}%", k.L.It.Name, k.BestSlot, k.U, k.Adv.GainMap * 100, k.Adv.GainBoss * 100, k.Adv.DLife, k.Adv.DRes, k.EhpGain * 100));
-            Console.WriteLine(Budget.Describe(Budget.Plan(adv, cands, wallet, sc), wallet, sc, cands.Count));
+            foreach (Cand k in cands) k.Currency = "eq";
+            wallet.Clear(); wallet["eq"] = ex; Dictionary<string, double> rate = new Dictionary<string, double>(); rate["exalted"] = 1; rate["divine"] = 117; rate["chaos"] = 5.6;
+            string rerr; Console.WriteLine("rates fetched: " + Budget.FetchRates("Conquerors of Wraeclast", rate, out rerr) + " " + rerr + " div " + rate["divine"] + " chaos " + rate["chaos"]);
+            Console.WriteLine("[all]\n" + Budget.Describe(Budget.Plan(adv, cands, wallet, sc, false, null), ex, rate, sc, cands.Count, false));
+            Console.WriteLine("[all thrifty]\n" + Budget.Describe(Budget.Plan(adv, cands, wallet, sc, true, null), ex, rate, sc, cands.Count, false));
+            List<Cand> rings = cands.FindAll(delegate(Cand k) { return k.Cat == "accessory.ring"; });
+            Console.WriteLine("[ring only]\n" + Budget.Describe(Budget.Plan(adv, rings, wallet, sc, false, "ring1"), ex, rate, sc, rings.Count, true));
             return 0;
         }
 

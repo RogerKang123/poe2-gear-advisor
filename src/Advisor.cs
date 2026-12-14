@@ -140,7 +140,7 @@ namespace GearAdvisor
 
     class Advisor
     {
-        public Profile P;
+        public Profile P; public int LevelCap;      // 0이면 요구 레벨 조건 없음
         public Dictionary<string, Piece> Gear = new Dictionary<string, Piece>();
         public Advisor(Profile p) { P = p; }
 
@@ -340,6 +340,7 @@ namespace GearAdvisor
             }
             sb.Append("],\"filters\":{\"type_filters\":{\"filters\":{\"category\":{\"option\":\"" + cat + "\"}}}");
             if (equip.Length > 0) sb.Append(",\"equipment_filters\":{\"filters\":{" + equip + "}}");
+            if (LevelCap > 0) { sb.Append(",\"req_filters\":{\"filters\":{\"lvl\":{\"max\":" + LevelCap + "}}}"); sum.Append(", 요구 레벨 " + LevelCap + " 이하"); }
             sb.Append("}},\"sort\":{\"price\":\"asc\"}}");
             summary = sum.ToString();
             return sb.ToString();
