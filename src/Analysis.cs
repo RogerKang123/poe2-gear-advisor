@@ -127,13 +127,18 @@ namespace GearAdvisor
 
                 // ---- 젬
                 int usable = UsableGem(level); bool anyMain = false;
+                // PoB 캐릭터 가져오기가 스킬을 일부만 넣는 경우가 있다. 액티브 젬이 3개 미만이면 "없음"으로 단정하지 않는다.
+                int actives = 0; foreach (SkillGroup sg0 in c.Skills) foreach (GemInfo gi0 in sg0.Gems) if (!gi0.Support) actives++;
+                bool sparse = actives < 3;
+                if (sparse) f.Add(new Finding(1, "스킬 젬 정보가 불완전합니다 (액티브 젬 " + actives + "개만 읽힘)", "PoB 가져오기가 스킬을 빠뜨렸을 수 있어 아래 젬 판정은 '확인 불가'로 표시합니다. PoB의 Skills 탭에 실제 스킬이 다 들어 있는지 확인하거나, 게임에서 직접 대조하세요."));
                 foreach (GemDef g in p.Gems)
                 {
                     GemInfo found = null; SkillGroup grp = null;
                     foreach (SkillGroup sg in c.Skills) foreach (GemInfo gi in sg.Gems) if (string.Equals(gi.Name, g.En, StringComparison.OrdinalIgnoreCase) && (found == null || gi.Level > found.Level)) { found = gi; grp = sg; }
                     if (found == null)
                     {
-                        f.Add(new Finding(g.Need >= 2 ? 0 : 1, g.Ko + " 젬이 없습니다", g.Role + ". 가이드 구성의 일부인데 이 캐릭터의 스킬 목록에 없습니다."));
+                        if (sparse) f.Add(new Finding(3, g.Ko + ": 확인 불가 (가져오기 누락 가능)", g.Role + ". 파일의 스킬 목록에 없지만 가져오기가 빠뜨렸을 수 있습니다. 게임에서 이 젬을 쓰고 있는지 확인하세요."));
+                        else f.Add(new Finding(g.Need >= 2 ? 0 : 1, g.Ko + " 젬이 없습니다", g.Role + ". 가이드 구성의 일부인데 이 캐릭터의 스킬 목록에 없습니다."));
                         continue;
                     }
                     if (g.Need >= 2 && g.Supports.Count > 0) anyMain = true;
@@ -164,7 +169,7 @@ namespace GearAdvisor
                     if (on < p.TreeNodes.Count * 0.5 && asc) f.Add(new Finding(1, "패시브가 가이드 경로와 절반 넘게 다릅니다", d + " 이 프로그램의 화력 %는 가이드 트리를 전제로 하므로 실제와 차이가 날 수 있습니다."));
                     else f.Add(new Finding(3, "패시브 트리", d));
                 }
-                if (c.Has("Spirit")) f.Add(new Finding(3, "정신력 " + F0(c.St("Spirit")) + " (남은 " + F0(c.St("SpiritUnreserved")) + ")", "가이드 버프 순서: 전쟁 깃발 30 → 소모 30 → 음울한 협상 60 → 원소 융합 60 (합 180)."));
+                if (c.Has("Spirit")) f.Add(new Finding(3, "정신력 " + F0(c.St("Spirit")) + " (남은 " + F0(c.St("SpiritUnreserved")) + ")", "가이드 버프 순서: 전쟁 깃발 30 → 소모 30 → 음울한 협상 60 → 원소 융합 60 (합 180). PoB Config의 퀘스트 보상이 체크되지 않았으면 이 값은 실제보다 낮게 나옵니다."));
             }
             else
             {
