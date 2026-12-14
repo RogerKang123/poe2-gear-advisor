@@ -138,6 +138,9 @@ namespace GearAdvisor
             btnPobPick = Btn("파일 고르기", delegate { PickPob(); }); row.Controls.Add(btnPobPick);
             chkPob = new CheckBox(); chkPob.Text = "PoB 저장 시 자동 반영"; chkPob.AutoSize = true; chkPob.Checked = cfg.PobAuto; chkPob.Margin = new Padding(6, 7, 3, 3);
             chkPob.CheckedChanged += delegate { cfg.PobAuto = chkPob.Checked; }; row.Controls.Add(chkPob);
+            ComboBox cbLang = Combo(78); cbLang.Items.Add("원문"); cbLang.Items.Add("한글"); cbLang.Items.Add("English"); cbLang.SelectedIndex = Math.Max(0, Math.Min(2, cfg.Lang)); Db.Lang = cbLang.SelectedIndex;
+            cbLang.SelectedIndexChanged += delegate { Db.Lang = cbLang.SelectedIndex; cfg.Lang = Db.Lang; if (!loading) { cfg.Save(); Recalc(); ShowListings(); if (lvBud != null) foreach (ListViewItem li in lvBud.Items) { Cand c = li.Tag as Cand; if (c != null) li.SubItems[8].Text = c.L.It.Title; } } };
+            row.Controls.Add(Lbl("아이템 표시")); row.Controls.Add(cbLang);
             CheckBox chkToast = new CheckBox(); chkToast.Text = "복사하면 화면에 결과 띄우기"; chkToast.AutoSize = true; chkToast.Checked = cfg.Toast; chkToast.Margin = new Padding(6, 7, 3, 3);
             chkToast.CheckedChanged += delegate { cfg.Toast = chkToast.Checked; }; row.Controls.Add(chkToast);
 
@@ -277,11 +280,11 @@ namespace GearAdvisor
             if (it.W != null) Line(r, string.Format(CultureInfo.InvariantCulture, "물리 {0:0.#}~{1:0.#}   원소 평균 {2:0.#}   초당 공격 {3:0.##}   치명타 {4:0.##}%   →   물리 DPS {5:0}, 원소 DPS {6:0}", it.W.PMin, it.W.PMax, it.W.Ele, it.W.Aps, it.W.Crit, it.W.PDps, it.W.EDps), Color.Black);
             foreach (ModLine m in it.Lines)
             {
-                if (m.Counted) Line(r, "  ●  " + m.Text, Color.FromArgb(0, 90, 160));
-                else if (m.E != null && (m.E.Local || m.E.Key == "_local") && it.IsWeapon) Line(r, "  ○  " + m.Text + "   (무기 수치에 이미 반영)", Color.Gray);
-                else if (m.E != null && it.UniqueKnown && !m.E.Key.StartsWith("_")) Line(r, "  ○  " + m.Text + "   (고유 가정값으로 대체)", Color.Gray);
-                else if (m.E != null) Line(r, "  ○  " + m.Text + "   (화력 계산 밖)", Color.Gray);
-                else Line(r, "  ?  " + m.Text + "   (계산에 넣지 못한 줄)", Color.Peru);
+                if (m.Counted) Line(r, "  ●  " + Db.Show(m.Text), Color.FromArgb(0, 90, 160));
+                else if (m.E != null && (m.E.Local || m.E.Key == "_local") && it.IsWeapon) Line(r, "  ○  " + Db.Show(m.Text) + "   (무기 수치에 이미 반영)", Color.Gray);
+                else if (m.E != null && it.UniqueKnown && !m.E.Key.StartsWith("_")) Line(r, "  ○  " + Db.Show(m.Text) + "   (고유 가정값으로 대체)", Color.Gray);
+                else if (m.E != null) Line(r, "  ○  " + Db.Show(m.Text) + "   (화력 계산 밖)", Color.Gray);
+                else Line(r, "  ?  " + Db.Show(m.Text) + "   (계산에 넣지 못한 줄)", Color.Peru);
             }
             if (it.IsUnique && it.UniqueKnown) Line(r, "  고유 효과 가정: " + (string.IsNullOrEmpty(it.UniqueNote) ? "아이템 옵션 중간값" : it.UniqueNote), Color.FromArgb(0, 90, 160));
             else if (it.IsUnique) Line(r, "  이 고유 아이템의 특수 효과는 모델 표에 없어 일반 옵션만 계산했습니다. 실제보다 낮게 나올 수 있습니다.", Color.Firebrick);
@@ -387,7 +390,7 @@ namespace GearAdvisor
             Listing x = (Listing)lvList.SelectedItems[0].Tag; StringBuilder sb = new StringBuilder();
             sb.Append(x.It.Title + "   " + x.Price + "\r\n");
             if (x.It.W != null) sb.Append(string.Format(CultureInfo.InvariantCulture, "물리 DPS {0:0}, 원소 DPS {1:0}, 초당 공격 {2:0.##}, 치명타 {3:0.##}%\r\n", x.It.W.PDps, x.It.W.EDps, x.It.W.Aps, x.It.W.Crit));
-            foreach (ModLine m in x.It.Lines) sb.Append((m.Counted ? "● " : m.E == null ? "? " : "○ ") + m.Text + "\r\n");
+            foreach (ModLine m in x.It.Lines) sb.Append((m.Counted ? "● " : m.E == null ? "? " : "○ ") + Db.Show(m.Text) + "\r\n");
             tbListing.Text = sb.ToString();
         }
 
@@ -609,7 +612,7 @@ namespace GearAdvisor
             Cand c = lvBud.SelectedItems[0].Tag as Cand; if (c == null) return; StringBuilder sb = new StringBuilder();
             sb.Append(c.L.It.Title + "   " + c.L.Price + "   판매자 " + c.L.Seller + "\r\n");
             if (c.L.It.W != null) sb.Append(string.Format(CultureInfo.InvariantCulture, "물리 DPS {0:0}, 원소 DPS {1:0}, 초당 공격 {2:0.##}, 치명타 {3:0.##}%\r\n", c.L.It.W.PDps, c.L.It.W.EDps, c.L.It.W.Aps, c.L.It.W.Crit));
-            foreach (ModLine m in c.L.It.Lines) sb.Append((m.Counted ? "● " : m.E == null ? "? " : "○ ") + m.Text + "\r\n");
+            foreach (ModLine m in c.L.It.Lines) sb.Append((m.Counted ? "● " : m.E == null ? "? " : "○ ") + Db.Show(m.Text) + "\r\n");
             sb.Append("\r\n" + budPlanText);
             tbBud.Text = sb.ToString();
         }

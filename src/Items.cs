@@ -88,6 +88,63 @@ namespace GearAdvisor
         static readonly Regex RxNum = new Regex(@"(?<![\w.])[+\-]?\d+(?:\.\d+)?", RegexOptions.Compiled);
         static readonly Regex RxSpace = new Regex(@"\s+", RegexOptions.Compiled);
 
+        // ---- 표시 언어: 0 원문, 1 한글, 2 영어
+        public static int Lang;
+        static Dictionary<string, string> toKo, toEn;
+        static readonly Regex RxNumTok = new Regex(@"(?<![\w.])[+\-]?\d+(?:\.\d+)?", RegexOptions.Compiled);
+        static string TKey(string tpl) { return RxSpace.Replace(tpl.Replace("+#", "#"), " ").Trim().ToLowerInvariant(); }
+        static void LoadTrans()
+        {
+            toKo = new Dictionary<string, string>(); toEn = new Dictionary<string, string>();
+            foreach (string line in Resource("trans.tsv").Split('\n'))
+            {
+                string[] f = line.TrimEnd('\r').Split('\t'); if (f.Length < 2) continue;
+                string kk = TKey(f[0]), ke = TKey(f[1]);
+                if (!toEn.ContainsKey(kk)) toEn[kk] = f[1];
+                if (!toKo.ContainsKey(ke)) toKo[ke] = f[0];
+            }
+        }
+        // 옵션 한 줄을 표시 언어로 바꾼다. 표에 없는 줄은 원문 그대로.
+        public static string Show(string line)
+        {
+            if (Lang == 0 || string.IsNullOrEmpty(line)) return line;
+            try
+            {
+                if (toKo == null) LoadTrans();
+                string s = RxPobTag.Replace(line.Trim(), "");
+                s = RxMarkup.Replace(s, "$1");
+                string tail = "";
+                while (RxTail.IsMatch(s)) { tail = RxTail.Match(s).Value + tail; s = RxTail.Replace(s, ""); }
+                List<string> nums = new List<string>();
+                string key = RxNumTok.Replace(RxRange.Replace(s, delegate(Match m) { return ((D(m.Groups[1].Value) + D(m.Groups[2].Value)) / 2).ToString(CultureInfo.InvariantCulture); }), delegate(Match m) { nums.Add(m.Value); return "#"; });
+                key = RxSpace.Replace(key, " ").Trim().ToLowerInvariant();
+                string tpl;
+                if (!(Lang == 1 ? toKo : toEn).TryGetValue(key, out tpl)) return line;
+                StringBuilder sb = new StringBuilder(); int k = 0;
+                for (int i = 0; i < tpl.Length; i++)
+                {
+                    if (tpl[i] == '#' && k < nums.Count)
+                    {
+                        string n = nums[k++]; bool plus = sb.Length > 0 && sb[sb.Length - 1] == '+';
+                        if (plus) { sb.Length--; sb.Append(n.StartsWith("-") ? n : "+" + n.TrimStart('+')); }
+                        else sb.Append(n);
+                    }
+                    else sb.Append(tpl[i]);
+                }
+                return sb.ToString() + tail;
+            }
+            catch { return line; }
+        }
+        // 기본 아이템·고유 이름을 표시 언어로
+        public static string ShowName(string name)
+        {
+            if (Lang == 0 || string.IsNullOrEmpty(name)) return name;
+            BaseInfo b;
+            if (Bases.TryGetValue(name, out b) || Uniques.TryGetValue(name, out b)) return Lang == 1 ? b.Ko : b.En;
+            foreach (string k in baseNamesByLen) if (name.Contains(k)) { BaseInfo x = Bases[k]; return name.Replace(k, Lang == 1 ? x.Ko : x.En); }
+            return name;
+        }
+
         // 옵션 한 줄을 숫자 자리표시(#)로 바꾼 비교용 글로 만든다
         public static string Norm(string line, out List<double> nums)
         {
@@ -147,7 +204,7 @@ namespace GearAdvisor
 
         public double Life { get { return Map["life"]; } }
         public double Res { get { return Map["res"]; } }
-        public string Title { get { return Name.Length > 0 && Name != Base ? Name + " (" + Base + ")" : Base; } }
+        public string Title { get { string n = Db.ShowName(Name), bs = Db.ShowName(Base); return Name.Length > 0 && Name != Base ? n + " (" + bs + ")" : bs; } }
 
         static readonly string[,] ClassCats = {
             { "단검", "weapon.dagger" }, { "Daggers", "weapon.dagger" }, { "장갑", "gloves" }, { "Gloves", "gloves" }, { "투구", "helmet" }, { "Helmets", "helmet" },
