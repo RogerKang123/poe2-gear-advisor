@@ -151,16 +151,20 @@ namespace GearAdvisor
             catch (Exception ex) { err = ex.Message; return false; }
         }
 
+        class CacheEntry { public DateTime At; public string Url = ""; public List<Listing> Items = new List<Listing>(); }
+        static Dictionary<string, CacheEntry> cache = new Dictionary<string, CacheEntry>();
+
         // 조회 실행(백그라운드 스레드에서 호출). 총예산(엑잘티드 환산)을 화폐별 상한으로 바꿔 화폐마다 검색한다.
         public static List<Cand> Run(Advisor adv, Profile prof, TradeClient trade, double totalEx, Dictionary<string, double> rate, List<string[]> groups, SurvCtx sc, int levelCap, int pages, Action<string> progress, bool[] cancel, List<string> errors)
         {
             List<Cand> all = new List<Cand>();
+            try { trade.EnsureLeague(); } catch (Exception ex) { errors.Add(ex.Message); return all; }
             List<string> curs = new List<string>();
             foreach (string c in Currencies) if (rate.ContainsKey(c) && rate[c] > 0 && Math.Floor(totalEx / rate[c] + 1e-9) >= 1) curs.Add(c);
             int total = curs.Count * groups.Count, done = 0; DateTime lastSearch = DateTime.MinValue;
-            foreach (string[] g in groups)
+            foreach (string cur in curs)
             {
-                foreach (string cur in curs)
+                foreach (string[] g in groups)
                 {
                     if (cancel[0]) return all;
                     done++;
@@ -169,33 +173,41 @@ namespace GearAdvisor
                     string cat = Profile.TradeCategory(g[0], prof.WeaponCat);
                     try
                     {
-                        double wait = 12 - (DateTime.Now - lastSearch).TotalSeconds;
-                        while (wait > 0 || trade.WaitSeconds() > 0)
+                        string ck = trade.League + "|" + q; CacheEntry ce;
+                        lock (cache) { if (cache.TryGetValue(ck, out ce) && (DateTime.Now - ce.At).TotalMinutes > 10) { cache.Remove(ck); ce = null; } }
+                        if (ce == null)
                         {
-                            if (cancel[0]) return all;
-                            progress("(" + done + "/" + total + ") " + Profile.SlotName(g[0]) + " · " + CurKo(cur) + " 조회 대기 " + Math.Max((int)Math.Ceiling(wait), trade.WaitSeconds()) + "초 (거래 사이트 요청 제한 준수)");
-                            Thread.Sleep(1000); wait -= 1;
-                        }
-                        progress("(" + done + "/" + total + ") " + Profile.SlotName(g[0]) + " · " + CurKo(cur) + " " + N(have, "0") + " 이하 조회 중");
-                        SearchResult sr = trade.Search(q); lastSearch = DateTime.Now;
-                        string url = trade.UrlFor(sr);
-                        // 무기는 DPS 높은 순 앞쪽부터, 그 외는 비싼 쪽·중간·싼 쪽에서 10개씩 뽑아 가격대를 고르게 본다
-                        List<int> offs = new List<int>(); int cnt = sr.Ids.Count;
-                        if (g[0].StartsWith("weapon") || cnt <= pages * 10) { for (int p = 0; p < pages && p * 10 < cnt; p++) offs.Add(p * 10); }
-                        else { for (int p = 0; p < pages; p++) offs.Add((int)Math.Round((cnt - 10) * (double)p / (pages - 1))); }
-                        foreach (int off in offs)
-                        {
-                            if (cancel[0]) return all;
-                            Thread.Sleep(2000);
-                            foreach (Listing x in trade.Fetch(sr, off, 10))
+                            while (trade.SearchWait() > 0)
                             {
-                                if (x.Amount <= 0 || !rate.ContainsKey(x.Currency)) continue;
-                                double cost = x.Amount * rate[x.Currency];
-                                if (cost > totalEx * 1.0001) continue;
-                                x.It.Finish(prof);
-                                Cand c = new Cand(); c.L = x; c.Cat = cat; c.Url = url; c.P = Piece.Of(x.It); c.Amount = cost; c.Currency = "eq";
-                                all.Add(c);
+                                if (cancel[0]) return all;
+                                int ws = (int)Math.Ceiling(trade.SearchWait());
+                                if (ws > 90) { errors.Add("거래 사이트 요청 한도가 찼습니다. " + ws + "초 뒤에 다시 실행하세요 (그동안 거래 사이트 검색을 브라우저에서 많이 했어도 같이 셉니다)."); return all; }
+                                progress("(" + done + "/" + total + ") " + Profile.SlotName(g[0]) + " · " + CurKo(cur) + " 조회 대기 " + ws + "초 (거래 사이트 요청 제한 준수)");
+                                Thread.Sleep(500);
                             }
+                            progress("(" + done + "/" + total + ") " + Profile.SlotName(g[0]) + " · " + CurKo(cur) + " " + N(have, "0") + " 이하 조회 중");
+                            SearchResult sr = trade.Search(q);
+                            ce = new CacheEntry(); ce.At = DateTime.Now; ce.Url = trade.UrlFor(sr);
+                            // 무기는 DPS 높은 순 앞쪽부터, 그 외는 비싼 쪽·중간·싼 쪽에서 10개씩 뽑아 가격대를 고르게 본다
+                            List<int> offs = new List<int>(); int cnt = sr.Ids.Count;
+                            if (g[0].StartsWith("weapon") || cnt <= pages * 10) { for (int p = 0; p < pages && p * 10 < cnt; p++) offs.Add(p * 10); }
+                            else { for (int p = 0; p < pages; p++) offs.Add((int)Math.Round((cnt - 10) * (double)p / (pages - 1))); }
+                            foreach (int off in offs)
+                            {
+                                if (cancel[0]) return all;
+                                ce.Items.AddRange(trade.Fetch(sr, off, 10));
+                            }
+                            lock (cache) cache[ck] = ce;
+                        }
+                        else progress("(" + done + "/" + total + ") " + Profile.SlotName(g[0]) + " · " + CurKo(cur) + " 방금 받은 결과 사용");
+                        foreach (Listing x in ce.Items)
+                        {
+                            if (x.Amount <= 0 || !rate.ContainsKey(x.Currency)) continue;
+                            double cost = x.Amount * rate[x.Currency];
+                            if (cost > totalEx * 1.0001) continue;
+                            x.It.Finish(prof);
+                            Cand c = new Cand(); c.L = x; c.Cat = cat; c.Url = ce.Url; c.P = Piece.Of(x.It); c.Amount = cost; c.Currency = "eq";
+                            all.Add(c);
                         }
                     }
                     catch (Exception ex)

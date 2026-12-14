@@ -21,7 +21,59 @@ namespace GearAdvisor
     {
         public string Host = "https://www.pathofexile.com";
         public string League = "";
-        DateTime nextAllowed = DateTime.MinValue;
+        static DateTime nextAllowed = DateTime.MinValue;
+
+        [ThreadStatic] public static string LastLimit, LastState;
+
+        // ---- 요청 제한 관리: 내가 보낸 시각을 기억하고, 응답 머리말의 사용량(브라우저 등 같은 IP의 다른 요청 포함)에 맞춘다.
+        // 사이트 한도(검색 5회/10초·15회/60초·30회/300초, 불러오기 12회/4초·16회/12초)보다 2회씩 적게 쓴다.
+        class Limiter
+        {
+            public int[] Limit, Period; List<DateTime> times = new List<DateTime>();
+            public Limiter(int[] limit, int[] period) { Limit = limit; Period = period; }
+            public double Wait()
+            {
+                lock (times)
+                {
+                    DateTime now = DateTime.Now; double w = 0; int maxP = 0; foreach (int p in Period) maxP = Math.Max(maxP, p);
+                    times.RemoveAll(delegate(DateTime t) { return (now - t).TotalSeconds > maxP + 5; });
+                    for (int i = 0; i < Limit.Length; i++)
+                    {
+                        int allow = Math.Max(1, Limit[i] - 2);
+                        List<DateTime> inWin = times.FindAll(delegate(DateTime t) { return (now - t).TotalSeconds < Period[i]; });
+                        if (inWin.Count >= allow) { inWin.Sort(); DateTime free = inWin[inWin.Count - allow].AddSeconds(Period[i] + 0.5); w = Math.Max(w, (free - now).TotalSeconds); }
+                    }
+                    return w;
+                }
+            }
+            public void Mark() { lock (times) times.Add(DateTime.Now); }
+            // 응답 머리말: 한도 "5:10:60,15:60:300,..." 와 사용량 "2:10:0,3:60:0,..."
+            public void Sync(string limit, string state)
+            {
+                if (string.IsNullOrEmpty(limit) || string.IsNullOrEmpty(state)) return;
+                try
+                {
+                    string[] ls = limit.Split(','), ss = state.Split(',');
+                    lock (times)
+                    {
+                        DateTime now = DateTime.Now;
+                        for (int i = 0; i < ls.Length && i < ss.Length; i++)
+                        {
+                            string[] a = ls[i].Split(':'), b = ss[i].Split(':'); int per = int.Parse(a[1]), used = int.Parse(b[0]);
+                            if (per > 600) continue;        // 6시간 창은 따로 세지 않는다
+                            int mine = times.FindAll(delegate(DateTime t) { return (now - t).TotalSeconds < per; }).Count;
+                            for (int k = mine; k < used; k++) times.Add(now);   // 다른 곳에서 쓴 만큼 채워 넣는다
+                        }
+                    }
+                }
+                catch { }
+            }
+        }
+        static Limiter limSearch = new Limiter(new int[] { 5, 15, 30 }, new int[] { 10, 60, 300 });
+        static Limiter limFetch = new Limiter(new int[] { 12, 16 }, new int[] { 4, 12 });
+        public static void LimTest() { DateTime t0 = DateTime.Now; for (int i = 0; i < 5; i++) { while (limSearch.Wait() > 0) System.Threading.Thread.Sleep(100); limSearch.Mark(); Console.WriteLine(i + " " + (DateTime.Now - t0).TotalSeconds.ToString("0.0")); } limSearch.Sync("5:10:60,15:60:300,30:300:1800", "2:10:0,14:60:0,14:300:0"); Console.WriteLine("after sync wait " + limSearch.Wait().ToString("0")); }
+        public double SearchWait() { return Math.Max(limSearch.Wait(), (nextAllowed - DateTime.Now).TotalSeconds); }
+        public double FetchWait() { return Math.Max(limFetch.Wait(), (nextAllowed - DateTime.Now).TotalSeconds); }
 
         static JavaScriptSerializer Js() { JavaScriptSerializer js = new JavaScriptSerializer(); js.MaxJsonLength = 50000000; return js; }
 
@@ -39,7 +91,7 @@ namespace GearAdvisor
                 using (Stream s = rq.GetRequestStream()) s.Write(b, 0, b.Length);
             }
             using (HttpWebResponse rs = (HttpWebResponse)rq.GetResponse())
-            using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) return sr.ReadToEnd();
+            using (StreamReader sr = new StreamReader(rs.GetResponseStream(), Encoding.UTF8)) { LastLimit = rs.Headers["X-Rate-Limit-Ip"]; LastState = rs.Headers["X-Rate-Limit-Ip-State"]; return sr.ReadToEnd(); }
         }
 
         string Api(string method, string path, string body)
@@ -66,7 +118,7 @@ namespace GearAdvisor
             }
         }
 
-        public int WaitSeconds() { double s = (nextAllowed - DateTime.Now).TotalSeconds; return s > 0 ? (int)Math.Ceiling(s) : 0; }
+        public int WaitSeconds() { double s = SearchWait(); return s > 0 ? (int)Math.Ceiling(s) : 0; }
 
         public void EnsureLeague()
         {
@@ -82,10 +134,12 @@ namespace GearAdvisor
 
         public SearchResult Search(string query)
         {
-            if (WaitSeconds() > 0) throw new Exception("조회 간격 제한: " + WaitSeconds() + "초 뒤에 다시 조회할 수 있습니다.");
-            nextAllowed = DateTime.Now.AddSeconds(8);
             EnsureLeague();
+            double w = SearchWait();
+            if (w > 0) throw new Exception("조회 간격 제한: " + (int)Math.Ceiling(w) + "초 뒤에 다시 조회할 수 있습니다.");
+            limSearch.Mark();
             Dictionary<string, object> sr = Js().Deserialize<Dictionary<string, object>>(Api("POST", "/api/trade2/search/poe2/" + Uri.EscapeDataString(League), query));
+            limSearch.Sync(LastLimit, LastState);
             SearchResult r = new SearchResult(); r.Query = query;
             r.Id = (string)sr["id"]; r.Total = Convert.ToInt32(sr["total"]);
             foreach (object o in (ArrayList)sr["result"]) r.Ids.Add((string)o);
@@ -98,7 +152,10 @@ namespace GearAdvisor
             if (offset >= sr.Ids.Count) return l;
             StringBuilder ids = new StringBuilder();
             for (int i = offset; i < Math.Min(sr.Ids.Count, offset + count); i++) { if (ids.Length > 0) ids.Append(','); ids.Append(sr.Ids[i]); }
+            double fw = FetchWait(); if (fw > 0) System.Threading.Thread.Sleep((int)Math.Min(15000, fw * 1000 + 50));
+            limFetch.Mark();
             Dictionary<string, object> fr = Js().Deserialize<Dictionary<string, object>>(Api("GET", "/api/trade2/fetch/" + ids + "?query=" + Uri.EscapeDataString(sr.Id) + "&realm=poe2", null));
+            limFetch.Sync(LastLimit, LastState);
             foreach (object o in (ArrayList)fr["result"])
             {
                 Dictionary<string, object> r = o as Dictionary<string, object>; if (r == null) continue;

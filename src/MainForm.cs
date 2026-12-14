@@ -208,7 +208,7 @@ namespace GearAdvisor
             bb.Controls.Add(Lbl("대상")); bb.Controls.Add(cbBudMode); bb.Controls.Add(Lbl("요구 레벨 상한 (0 = 제한 없음)")); bb.Controls.Add(nuLvl); bb.Controls.Add(chkThrifty); bb.SetFlowBreak(chkThrifty, true);
             btnBud = Btn("이 예산으로 최고 매물 찾기", delegate { RunBudget(); }); bb.Controls.Add(btnBud);
             btnBudOpen = Btn("이 매물의 검색 열기", delegate { if (lvBud.SelectedItems.Count > 0) { Cand c = lvBud.SelectedItems[0].Tag as Cand; if (c != null && c.Url.Length > 0) try { Process.Start(c.Url); } catch { } } }); bb.Controls.Add(btnBudOpen);
-            lblBud = Lbl("가진 화폐를 환율로 합친 총예산 안에서, 엑잘티드·카오스·디바인으로 매겨진 매물을 모두 찾습니다. 전 부위는 4~5분, 부위 하나는 1분 안팎 걸립니다."); bb.SetFlowBreak(btnBudOpen, true); lblBud.MaximumSize = new Size(690, 0); bb.Controls.Add(lblBud);
+            lblBud = Lbl("가진 화폐를 환율로 합친 총예산 안에서, 엑잘티드·카오스·디바인으로 매겨진 매물을 모두 찾습니다. 전 부위는 1~2분, 부위 하나는 20초 안팎 걸립니다."); bb.SetFlowBreak(btnBudOpen, true); lblBud.MaximumSize = new Size(690, 0); bb.Controls.Add(lblBud);
             lvBud = new ListView(); lvBud.Dock = DockStyle.Fill; lvBud.View = View.Details; lvBud.FullRowSelect = true; lvBud.HideSelection = false; lvBud.MultiSelect = false; lvBud.GridLines = true;
             lvBud.Columns.Add("추천", 44); lvBud.Columns.Add("부위", 62); lvBud.Columns.Add("가격", 92); lvBud.Columns.Add("맵", 58); lvBud.Columns.Add("보스", 58); lvBud.Columns.Add("생명력", 54); lvBud.Columns.Add("저항", 48); lvBud.Columns.Add("버티는 양", 70); lvBud.Columns.Add("아이템", 200); lvBud.Columns.Add("판매자", 100);
             lvBud.SelectedIndexChanged += delegate { ShowBudItem(); };
@@ -514,7 +514,7 @@ namespace GearAdvisor
                 string err = null; SearchResult sr = prev; List<Listing> got = new List<Listing>();
                 try
                 {
-                    if (sr == null) { sr = trade.Search(q); Thread.Sleep(1200); }
+                    if (sr == null) { sr = trade.Search(q); }
                     got = trade.Fetch(sr, off, 10);
                 }
                 catch (Exception ex) { err = ex.Message; }

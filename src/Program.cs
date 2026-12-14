@@ -11,7 +11,7 @@ namespace GearAdvisor
 {
     static class Program
     {
-        public const string Version = "1.3.0";
+        public const string Version = "1.3.1";
         public const string AppName = "PoE2 장비 도우미";
 
         [STAThread]
@@ -21,6 +21,7 @@ namespace GearAdvisor
             if (args.Length > 0 && args[0] == "--eval") return EvalCli(args);
             if (args.Length > 1 && args[0] == "--analyze") return AnalyzeCli(args);
             if (args.Length > 1 && args[0] == "--budget") return BudgetCli(args);
+            if (args.Length > 0 && args[0] == "--limtest") { TradeClient.LimTest(); return 0; }
             if (args.Length > 2 && args[0] == "--trans") { Db.Load(); Db.Lang = int.Parse(args[1]); foreach (string l in File.ReadAllLines(args[2], Encoding.UTF8)) Console.WriteLine(Db.Show(l) + "   |   " + Db.ShowName(l)); return 0; }
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
